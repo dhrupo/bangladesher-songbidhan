@@ -182,6 +182,14 @@
   .bar-fill { height: 14px; border-radius: 0 4px 4px 0; background: var(--s1); min-width: 3px; }
   .bar-fill.struck-down { background: var(--critical); }
   .bar-fill.restored { background: var(--s3); }
+  .bar-stack { display: flex; height: 14px; min-width: 3px; }
+  .bar-stack > span { height: 100%; }
+  .bar-stack > span:last-child { border-radius: 0 4px 4px 0; }
+  [data-kind="substituted"] { background: var(--s1); }
+  [data-kind="omitted"] { background: var(--critical); }
+  [data-kind="inserted"] { background: var(--s2); }
+  [data-kind="added"] { background: var(--s3); }
+  [data-kind="other"] { background: var(--muted); }
 
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 16px 0 0; }
   .tile { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--page); }
@@ -302,6 +310,19 @@
       <figcaption><span class="kind">মাপা</span>ঘরের সংখ্যা ও রং = সেই ভাগের কতগুলো অনুচ্ছেদে আজও ওই সংশোধনের পাদটীকা আছে।
         যে সংশোধনের কোনো পাদটীকা নেই (আদালত বাতিল করেছে বা পরের সংশোধন মুছে দিয়েছে), সেগুলো চার্টের নিচে এক লাইনে।</figcaption>
     </figure>
+
+    <figure data-chart="kinds">
+      <h3 id="kinds-title">–</h3>
+      <ol class="bars" id="chart-kinds"></ol>
+      <ul class="legend" aria-hidden="true">
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--s1)"/></svg>বদলে দেওয়া</li>
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--critical)"/></svg>বাদ দেওয়া</li>
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--s2)"/></svg>ঢোকানো</li>
+        <li><svg width="14" height="14"><rect width="14" height="14" rx="3" fill="var(--s3)"/></svg>যোগ করা</li>
+      </ul>
+      <figcaption><span class="kind">মাপা</span>প্রতিটি সংশোধনের যতগুলো অনুচ্ছেদের পাদটীকা আজও আছে, তার কটি পাঠ বদলে দিয়েছে, বাদ দিয়েছে,
+        নতুন পাঠ ঢুকিয়েছে বা শেষে যোগ করেছে। একটি অধ্যায় বদলালে তার প্রতিটি অনুচ্ছেদে আলাদা পাদটীকা থাকে, তাই এটা সংশোধন আইনের ধারার সংখ্যা নয়।</figcaption>
+    </figure>
   </section>
 
   <section class="part" id="present" aria-labelledby="present-title">
@@ -321,10 +342,28 @@
       </div>
     </div>
 
+    <div class="block" id="en-bn">
+      <h3 id="en-bn-title">–</h3>
+      <p class="muted" id="en-bn-intro"></p>
+      <div class="table-wrap">
+        <table aria-labelledby="en-bn-title">
+          <thead><tr><th scope="col">অনুচ্ছেদ</th><th scope="col">শুধু ইংরেজি পাঠে</th><th scope="col">শুধু বাংলা পাঠে</th></tr></thead>
+          <tbody id="en-bn-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
     <figure data-chart="court">
       <h3 id="court-title">–</h3>
       <ol class="bars" id="chart-court"></ol>
       <figcaption><span class="kind">মাপা</span>দণ্ড = সংশোধন পাস হওয়া থেকে প্রথম রায় পর্যন্ত বছর। রায়ের তারিখ সংবাদ থেকে নেওয়া।</figcaption>
+    </figure>
+
+    <figure data-chart="power">
+      <h3 id="power-title">–</h3>
+      <ol class="bars" id="chart-power"></ol>
+      <figcaption><span class="kind">মাপা</span>আজকের বাংলা পাঠে শব্দটি কতবার এসেছে, বিভক্তি ও যুক্ত শব্দসহ
+        (যেমন "রাষ্ট্রপতির", "সংসদ-সদস্য")। ১৯৯১ থেকে সরকার চালান প্রধানমন্ত্রী, তবু পাঠে রাষ্ট্রপতির নাম অনেক বেশি।</figcaption>
     </figure>
 
     <figure data-chart="arcs">
@@ -560,6 +599,36 @@ addTableView('heatmap', ['সংশোধন', 'যে ভাগে পাদট
     : 'কোনো পাদটীকা নেই'];
 }));
 
+/* ---------- past: kind of change ---------- */
+const CHANGE_KIND_BN = { substituted: 'বদলে দেওয়া', omitted: 'বাদ দেওয়া', inserted: 'ঢোকানো', added: 'যোগ করা', other: 'অন্যান্য' };
+const CHANGE_KINDS = Object.keys(CHANGE_KIND_BN);
+const footnotesOf = row => CHANGE_KINDS.reduce((n, kind) => n + row[kind], 0);
+const kindLabel = row => {
+  const amendment = byWord.get(row.amendment);
+  return `${amendmentBn(amendment.ordinal).word} (${bnYear(amendment.year)})`;
+};
+const mostFootnotes = Math.max(...analysis.change_kinds.map(footnotesOf));
+const kindsFootnoteCount = analysis.change_kinds.reduce((n, row) => n + footnotesOf(row), 0);
+const substitutedCount = analysis.change_kinds.reduce((n, row) => n + row.substituted, 0);
+textOf('kinds-title', `${bnNumber(kindsFootnoteCount)}টি পাদটীকার ${bnNumber(substitutedCount)}টি আগের পাঠ বদলে দিয়েছে`);
+document.getElementById('chart-kinds').replaceChildren(...analysis.change_kinds.map(row => {
+  const total = footnotesOf(row);
+  const presentKinds = CHANGE_KINDS.filter(kind => row[kind]);
+  const stack = el('span', { className: 'bar-stack' }, ...presentKinds.map(kind => {
+    const segment = el('span');
+    segment.dataset.kind = kind;
+    segment.style.width = `${row[kind] / total * 100}%`;
+    return segment;
+  }));
+  stack.style.width = `${total / mostFootnotes * 78}%`;
+  return el('li', {}, el('div', { className: 'bar-row' },
+    el('span', { className: 'bar-label' }, kindLabel(row),
+      el('small', {}, presentKinds.map(kind => `${CHANGE_KIND_BN[kind]} ${bnNumber(row[kind])}`).join(' · '))),
+    el('span', { className: 'bar-track' }, stack, `${bnNumber(total)}টি পাদটীকা`)));
+}));
+addTableView('kinds', ['সংশোধন', ...Object.values(CHANGE_KIND_BN)],
+  analysis.change_kinds.map(row => [kindLabel(row), ...CHANGE_KINDS.map(kind => row[kind])]));
+
 /* ---------- present: findings ---------- */
 const flagged = new Set(data.findings.map(f => f.article));
 const findingsBody = document.getElementById('findings');
@@ -611,6 +680,30 @@ addTableView('court', ['সংশোধন', 'পাস', 'প্রথম র�
   amendmentName(r.ordinal), bnYear(amendmentByOrdinal.get(r.ordinal).year), bnYear(r.ruling_year),
   r.years_until_ruling, STATUS_BN[r.status],
 ]));
+
+/* ---------- present: English vs Bangla footnotes ---------- */
+const { confirmed: enBnGaps, misplaced: enBnMisplaced } = analysis.en_bn_gaps;
+const amendmentWords = ordinals => ordinals.map(o => amendmentBn(o).word).join(', ') || '–';
+textOf('en-bn-title', `${bnNumber(enBnGaps.length)}টি অনুচ্ছেদে ইংরেজি আর বাংলা পাঠ আলাদা সংশোধনের কথা বলে`);
+textOf('en-bn-intro', `আইনে বাংলা পাঠই চূড়ান্ত। প্রতিটি পার্থক্য bdlaws-এর দুই পাতায় মিলিয়ে দেখা হয়েছে। আরও ${bnNumber(enBnMisplaced)}টি অনুচ্ছেদে পার্থক্য শুধু এমন পাদটীকায়, যার কোনো চিহ্ন অনুচ্ছেদের পাঠে নেই (প্রস্তাবনা বা অধ্যায়ের পাদটীকা পাতায় ছাপা), তাই সেগুলো এখানে নেই।`);
+document.getElementById('en-bn-rows').replaceChildren(...enBnGaps.map(gap => el('tr', {},
+  el('td', {}, el('button', { type: 'button', className: 'link-button', ariaLabel: `অনুচ্ছেদ ${bnArticle(gap.number)}`,
+    onclick: () => openArticle(gap.number, true) }, bnArticle(gap.number))),
+  el('td', {}, amendmentWords(gap.english_only)),
+  el('td', {}, amendmentWords(gap.bangla_only)))));
+
+/* ---------- present: power words ---------- */
+const [president, primeMinister] = analysis.power_words;
+textOf('power-title', `পাঠে "${president.term}" ${bnNumber(president.count)} বার, "${primeMinister.term}" ${bnNumber(primeMinister.count)} বার`);
+const mostUsedTerm = Math.max(...analysis.power_words.map(row => row.count));
+document.getElementById('chart-power').replaceChildren(...analysis.power_words.map(row => {
+  const fill = el('span', { className: 'bar-fill' });
+  fill.style.width = `${row.count / mostUsedTerm * 78}%`;
+  return el('li', {}, el('div', { className: 'bar-row' },
+    el('span', { className: 'bar-label' }, row.term),
+    el('span', { className: 'bar-track' }, fill, `${bnNumber(row.count)} বার`)));
+}));
+addTableView('power', ['শব্দ', 'কতবার'], analysis.power_words.map(row => [row.term, row.count]));
 
 /* ---------- present: co-change arcs ---------- */
 const sharedAmendments = edge => data.amendments.filter(a => a.touches.includes(edge.a) && a.touches.includes(edge.b));
@@ -734,6 +827,8 @@ document.getElementById('method-list').replaceChildren(...[
   `অনুমান: সংশোধন একটি স্থির হারে আসে ধরে পয়সন মডেল। হার = সংশোধনের সংখ্যা ÷ বছর। দুটি সময়কাল দেখানো হয়েছে: পুরো ইতিহাস (${bnYear(all.since)}–${bnYear(all.until)}) আর গত ${bnNumber(recent.years)} বছর। রঙিন ফিতাটি হারের নিখুঁত (Garwood) ৯৫% পরিসর, আগামী ${bnNumber(all.horizon)} বছরের জন্য হিসাব করা।`,
   'বারবার বদলানো: একটি অনুচ্ছেদে কতগুলো আলাদা সংশোধনের পাদটীকা আছে তা গোনা। একসঙ্গে বদলানো: একই সংশোধন দুটি অনুচ্ছেদেই পাদটীকা রেখে গেলে তারা একটি জোড়া; শুধু দুই বা তার বেশি বার এমন হওয়া জোড়া দেখানো।',
   'কয়েকটিতে জমা: প্রতিটি অনুচ্ছেদের আলাদা সংশোধনের সংখ্যা থেকে লরেঞ্জ রেখা ও জিনি সূচক।',
+  `ইংরেজি বনাম বাংলা: প্রতিটি অনুচ্ছেদে দুই পাঠের পাদটীকা কোন কোন সংশোধনের নাম করে, তা মেলানো। যে পাদটীকার চিহ্ন অনুচ্ছেদের পাঠে নেই, সেটা অন্য জায়গার পাদটীকা পাতায় ছাপা, তাই গোনা হয়নি; এতে ${bnNumber(enBnMisplaced)}টি অনুচ্ছেদ পুরো বাদ পড়েছে। বাকি ${bnNumber(enBnGaps.length)}টি bdlaws-এর দুই পাতায় হাতে মিলিয়ে দেখা।`,
+  'শব্দ গোনা: বাংলা পাঠে শব্দটি যতবার আছে, বিভক্তি ও যুক্ত শব্দসহ। পরিবর্তনের ধরন: প্রতিটি ইংরেজি পাদটীকার প্রথম ক্রিয়া (substituted, omitted, inserted, added) দেখে ভাগ করা।',
   'আদালতের রায়ের তারিখ সংবাদ থেকে নেওয়া; কোথাও লেখার আগে যাচাই করে নিন। এখানে কোনো রাজনৈতিক মত নেই।',
 ].map(text => el('li', {}, ...withLatinTagged(text))));
 

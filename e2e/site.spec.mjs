@@ -153,6 +153,50 @@ test('decade bars and the amendment-by-part heatmap show values on hover', async
   await expect(page.locator('#tooltip')).toContainText('আইনসভা');
 });
 
+test('power words chart shows five terms with their counts, compound words included', async ({ page }) => {
+  const figure = page.locator('figure[data-chart="power"]');
+  const rows = figure.locator('#chart-power li');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.filter({ hasText: 'রাষ্ট্রপতি' })).toContainText('১৫৫ বার');
+  await expect(rows.filter({ hasText: 'প্রধানমন্ত্রী' })).toContainText('২৭ বার');
+  await expect(figure.locator('h3')).toContainText('রাষ্ট্রপতি');
+  await expect(figure.locator('.kind')).toHaveText('মাপা');
+  await expect(figure.locator('figcaption')).toContainText('যুক্ত শব্দসহ');
+  await expect(figure.locator('details.table-view tbody tr')).toHaveCount(5);
+});
+
+test('change-kind chart has one stacked bar per amendment with footnotes', async ({ page }) => {
+  const figure = page.locator('figure[data-chart="kinds"]');
+  await expect(figure.locator('xpath=ancestor::section')).toHaveAttribute('id', 'past');
+  const rows = figure.locator('#chart-kinds li');
+  await expect(rows).toHaveCount(11);
+  const fifteenth = rows.filter({ hasText: 'পঞ্চদশ' });
+  await expect(fifteenth).toContainText('৭৮টি পাদটীকা');
+  await expect(fifteenth.locator('[data-kind]')).toHaveCount(4);
+  await expect(fifteenth.locator('.bar-label small')).toHaveText('বদলে দেওয়া ৫৫ · বাদ দেওয়া ৮ · ঢোকানো ১১ · যোগ করা ৪');
+  await expect(rows.filter({ hasText: 'তৃতীয়' }).locator('[data-kind]')).toHaveCount(1);
+  await expect(figure.locator('figcaption')).toContainText('অনুচ্ছেদের পাদটীকা');
+  await expect(figure.locator('h3')).toHaveText('১৩৩টি পাদটীকার ৮২টি আগের পাঠ বদলে দিয়েছে');
+  const tableRow = figure.locator('details.table-view tbody tr', { hasText: 'পঞ্চদশ' });
+  await expect(tableRow.locator('td')).toHaveText(['পঞ্চদশ (২০১১)', '৫৫', '৮', '১১', '৪', '০']);
+});
+
+test('English vs Bangla list shows only confirmed gaps, and a row opens its article', async ({ page }) => {
+  const block = page.locator('#en-bn');
+  await expect(block.locator('xpath=ancestor::section')).toHaveAttribute('id', 'present');
+  await expect(block.locator('tbody tr')).toHaveCount(10);
+  const third = block.locator('tbody tr', { has: page.getByRole('button', { name: 'অনুচ্ছেদ ৩', exact: true }) });
+  await expect(third.locator('td')).toHaveText(['৩', 'অষ্টম', '–']);
+  const chapterNoteRow = block.locator('tbody tr', { has: page.getByRole('button', { name: 'অনুচ্ছেদ ১০৯', exact: true }) });
+  await expect(chapterNoteRow.locator('td')).toHaveText(['১০৯', '–', 'দ্বাদশ']);
+  await expect(block.getByRole('button', { name: 'অনুচ্ছেদ ৮৪', exact: true })).toHaveCount(0);
+  await expect(block).toContainText('আরও ১৫টি অনুচ্ছেদে');
+  await expect(page.locator('#method')).toContainText('চিহ্ন');
+  await expect(page.locator('#method')).toContainText('এতে ১৫টি অনুচ্ছেদ পুরো বাদ পড়েছে');
+  await third.getByRole('button').click();
+  await expect(page.locator('#detail h3')).toContainText('অনুচ্ছেদ ৩:');
+});
+
 test('severity filter narrows the findings table', async ({ page }) => {
   const rows = page.locator('#findings tr');
   await page.getByRole('button', { name: 'ত্রুটি (৪)', exact: true }).click();

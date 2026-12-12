@@ -147,7 +147,151 @@ class GovernmentTest(unittest.TestCase):
         self.assertTrue(all(source.startswith("https://") for source in out["sources"]))
 
 
+class PowerWordsTest(unittest.TestCase):
+    def test_power_words_counts_inflected_and_compound_forms(self):
+        sections = [{"text": "রাষ্ট্রপতির আদেশে রাষ্ট্রপতিকে জানানো হবে।"},
+                    {"text": "সংসদ-সদস্য সংসদে বলবেন; প্রধানমন্ত্রী শুনবেন।"}]
+        counts = {row["term"]: row["count"] for row in analyze.power_words(sections)}
+        self.assertEqual(counts, {"রাষ্ট্রপতি": 2, "প্রধানমন্ত্রী": 1, "সংসদ": 2, "সুপ্রীম কোর্ট": 0, "নাগরিক": 0})
+
+    def test_power_words_on_real_text(self):
+        counts = [row["count"] for row in analyze.power_words(BANGLA_SECTIONS)]
+        self.assertEqual(counts, [155, 27, 256, 34, 45])
+
+
+class ChangeKindTest(unittest.TestCase):
+    def test_classify_footnote(self):
+        for text, kind in (("Substituted for the words \"Dacca\" by ...", "substituted"),
+                           ("Clause (3) was omitted by section 2 ...", "omitted"),
+                           ("Article 47A was inserted by ...", "inserted"),
+                           ("Clause (4) added by ...", "added"),
+                           ("Chapters I, II and III were substituted for Chapters I and II by ...", "substituted"),
+                           ("Renumbered as clause (2) by ...", "other")):
+            with self.subTest(text=text):
+                self.assertEqual(analyze.classify_footnote(text), kind)
+
+    def test_change_kinds_count_rows_per_amendment(self):
+        articles = [{"history": [{"amendment": "Eighth", "text": "Substituted for ..."},
+                                 {"amendment": "Eighth", "text": "Inserted by ..."}]},
+                    {"history": [{"amendment": "Fifteenth", "text": "Omitted by ..."}, {"amendment": None, "text": "Renumbered"}]}]
+        amendments = [{"word": "Eighth"}, {"word": "Ninth"}, {"word": "Fifteenth"}]
+        self.assertEqual(analyze.change_kinds(articles, amendments), [
+            {"amendment": "Eighth", "substituted": 1, "omitted": 0, "inserted": 1, "added": 0, "other": 0},
+            {"amendment": "Fifteenth", "substituted": 0, "omitted": 1, "inserted": 0, "added": 0, "other": 0},
+        ])
+
+    def test_change_kinds_on_real_export(self):
+        rows = analyze.change_kinds(DATA["articles"], DATA["amendments"])
+        totals = {kind: sum(row[kind] for row in rows) for kind in analyze.CHANGE_KINDS}
+        self.assertEqual(totals, {"substituted": 82, "omitted": 23, "inserted": 20, "added": 8, "other": 0})
+        self.assertEqual(len(rows), 11)
+
+
+def bangla_section(number, *ordinals):
+    return {"number": number, "footnotes": [
+        {"text": f"সংবিধান ({analyze.AMENDMENTS_BN[o][0]} সংশোধন) আইন, ২০১১-এর ২ ধারাবলে"} for o in ordinals]}
+
+
+PREAMBLE_NOTE = "Bangla page repeats the preamble's footnotes; no marker in this article's text"
+CHAPTER_NOTE = "English page shows the chapter's footnote; no marker in this article's text"
+
+# "misplaced": bdlaws prints the footnote on this page, but no [^n] marker in the article text points to it.
+EN_BN_CHECKED = {
+    "2": ("misplaced", PREAMBLE_NOTE),
+    "3": ("confirmed", "English cites the Eighth Amendment (Bengali to Bangla); Bangla has no footnote"),
+    "5": ("confirmed", "English cites the Eighth Amendment (Dacca to Dhaka); Bangla has no footnote"),
+    "67": ("confirmed", "English cites the Fourth Amendment (words omitted); Bangla has no footnote"),
+    "82": ("confirmed", "Bangla also cites the Fourteenth Amendment; English does not"),
+    "84": ("misplaced", PREAMBLE_NOTE),
+    "86": ("misplaced", PREAMBLE_NOTE),
+    "88": ("confirmed", "English cites two Fifteenth Amendment changes; Bangla only the Twelfth"),
+    "94": ("misplaced", CHAPTER_NOTE),
+    "97": ("misplaced", CHAPTER_NOTE),
+    "98": ("confirmed", "Bangla also cites the Fourth Amendment (words omitted); English does not"),
+    "104": ("misplaced", CHAPTER_NOTE),
+    "105": ("misplaced", CHAPTER_NOTE),
+    "106": ("misplaced", CHAPTER_NOTE),
+    "108": ("misplaced", CHAPTER_NOTE),
+    "109": ("confirmed", "Bangla cites the Twelfth Amendment (courts and tribunals); English does not"),
+    "110": ("misplaced", CHAPTER_NOTE),
+    "111": ("misplaced", CHAPTER_NOTE),
+    "112": ("misplaced", CHAPTER_NOTE),
+    "113": ("misplaced", CHAPTER_NOTE),
+    "129": ("confirmed", "English cites the Fifteenth Amendment (Supreme Court wording); Bangla does not"),
+    "131": ("misplaced", PREAMBLE_NOTE),
+    "139": ("confirmed", "English cites the Fifteenth Amendment (Supreme Court wording); Bangla does not"),
+    "143": ("misplaced", PREAMBLE_NOTE),
+    "152": ("confirmed", "English cites the Ninth Amendment; Bangla does not"),
+}
+
+
+class EnglishBanglaTest(unittest.TestCase):
+    AMENDMENTS = [{"word": "Eighth", "ordinal": 8}, {"word": "Thirteenth", "ordinal": 13},
+                  {"word": "Fourteenth", "ordinal": 14}, {"word": "Fifteenth", "ordinal": 15}]
+
+    def compare(self, english, bangla):
+        return analyze.compare_cited_amendments(english, bangla, self.AMENDMENTS)
+
+    def test_english_only(self):
+        self.assertEqual(self.compare([article("3", "Eighth")], [bangla_section("3")]),
+                         [{"number": "3", "english": [8], "bangla": []}])
+
+    def test_bangla_only(self):
+        self.assertEqual(self.compare([article("84")], [bangla_section("84", 15)]),
+                         [{"number": "84", "english": [], "bangla": [15]}])
+
+    def test_partial_overlap(self):
+        self.assertEqual(self.compare([article("82", "Fifteenth")], [bangla_section("82", 14, 15)]),
+                         [{"number": "82", "english": [15], "bangla": [14, 15]}])
+
+    def test_same_amendments_and_no_amendments_give_no_row(self):
+        self.assertEqual(self.compare([article("1", "Fifteenth", "Fifteenth"), article("4")],
+                                      [bangla_section("1", 15), bangla_section("4")]), [])
+
+    def test_bangla_spelling_of_ya_is_normalized(self):
+        raw = {"number": "58", "footnotes": [{"text": "সংবিধান (ত্র\u09dfোদশ সংশোধন) আইন"}]}
+        self.assertEqual(self.compare([article("58", "Thirteenth")], [raw]), [])
+
+    def test_article_missing_from_bangla_counts_as_citing_nothing(self):
+        self.assertEqual(self.compare([article("5", "Eighth")], []), [{"number": "5", "english": [8], "bangla": []}])
+
+    def test_every_difference_is_hand_checked(self):
+        gaps = analyze.compare_cited_amendments(DATA["articles"], BANGLA_SECTIONS, DATA["amendments"])
+        self.assertEqual(sorted(EN_BN_CHECKED), sorted(gap["number"] for gap in gaps))
+
+    def test_en_bn_gaps_drop_amendments_named_only_in_unmarked_footnotes(self):
+        english = [{"number": "109", "text": "109. Courts", "footnotes": [
+            {"mark": "1", "text": "Substituted for the former Chapter I by the Constitution (Fifteenth Amendment) Act"}]}]
+        bangla = [{"number": "109", "text": "১০৯। [^1]আদালত", "footnotes": [
+            {"mark": "1", "text": "সংবিধান (দ্বাদশ সংশোধন) আইন"}]}]
+        data = {"articles": [article("109", "Fifteenth")], "amendments": [{"word": "Twelfth", "ordinal": 12}, *self.AMENDMENTS]}
+        self.assertEqual(analyze.en_bn_gaps(data, english, bangla),
+                         {"confirmed": [{"number": "109", "english_only": [], "bangla_only": [12]}], "misplaced": 0})
+
+    def test_en_bn_gaps_on_real_text(self):
+        out = analyze.en_bn_gaps(DATA, ENGLISH_SECTIONS, BANGLA_SECTIONS)
+        rows = {row["number"]: (row["english_only"], row["bangla_only"]) for row in out["confirmed"]}
+        self.assertEqual(list(rows), ["3", "5", "67", "82", "88", "98", "109", "129", "139", "152"])
+        self.assertEqual(rows["98"], ([], [4]))
+        self.assertEqual(rows["109"], ([], [12]))
+        self.assertEqual(rows["152"], ([9], []))
+        self.assertEqual(out["misplaced"], 15)
+
+    def test_hand_check_agrees_with_the_marker_rule(self):
+        rows = analyze.en_bn_gaps(DATA, ENGLISH_SECTIONS, BANGLA_SECTIONS)["confirmed"]
+        confirmed = {number for number, (verdict, _) in EN_BN_CHECKED.items() if verdict == "confirmed"}
+        self.assertEqual(confirmed, {row["number"] for row in rows})
+
+    def test_hand_check_verdicts_are_known(self):
+        for number, (verdict, note) in EN_BN_CHECKED.items():
+            with self.subTest(number=number):
+                self.assertIn(verdict, ("confirmed", "misplaced"))
+                self.assertTrue(note)
+
+
 DATA = json.loads((Path(__file__).parent.parent / "docs/data.json").read_text())
+BANGLA_SECTIONS = json.loads((Path(__file__).parent.parent / "data/constitution-bn.json").read_text())
+ENGLISH_SECTIONS = json.loads((Path(__file__).parent.parent / "data/constitution.json").read_text())
 
 
 if __name__ == "__main__":
