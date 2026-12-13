@@ -187,6 +187,12 @@ class ChangeKindTest(unittest.TestCase):
         self.assertEqual(totals, {"substituted": 82, "omitted": 23, "inserted": 20, "added": 8, "other": 0})
         self.assertEqual(len(rows), 11)
 
+    def test_article_one_holds_three_unmarked_preamble_footnotes(self):
+        article_one = next(entry for entry in DATA["articles"] if entry["number"] == "1")
+        english_one = next(section for section in ENGLISH_SECTIONS if section["number"] == "1")
+        self.assertEqual([row["amendment"] for row in article_one["history"]], ["Fifteenth"] * 3)
+        self.assertEqual(analyze.marked_footnotes(english_one)["footnotes"], [])
+
 
 def bangla_section(number, *ordinals):
     return {"number": number, "footnotes": [

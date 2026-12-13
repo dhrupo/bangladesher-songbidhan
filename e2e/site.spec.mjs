@@ -177,6 +177,7 @@ test('change-kind chart has one stacked bar per amendment with footnotes', async
   await expect(fifteenth.locator('.bar-label small')).toHaveText('বদলে দেওয়া ৫৫ · বাদ দেওয়া ৮ · ঢোকানো ১১ · যোগ করা ৪');
   await expect(rows.filter({ hasText: 'তৃতীয়' }).locator('[data-kind]')).toHaveCount(1);
   await expect(figure.locator('figcaption')).toContainText('অনুচ্ছেদের পাদটীকা');
+  await expect(figure.locator('figcaption')).toContainText('পঞ্চদশ সংশোধনের ৩টি পাদটীকা আসলে প্রস্তাবনার');
   await expect(figure.locator('h3')).toHaveText('১৩৩টি পাদটীকার ৮২টি আগের পাঠ বদলে দিয়েছে');
   const tableRow = figure.locator('details.table-view tbody tr', { hasText: 'পঞ্চদশ' });
   await expect(tableRow.locator('td')).toHaveText(['পঞ্চদশ (২০১১)', '৫৫', '৮', '১১', '৪', '০']);
