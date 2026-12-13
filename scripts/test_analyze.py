@@ -1,5 +1,6 @@
 import json
 import math
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -294,6 +295,70 @@ class EnglishBanglaTest(unittest.TestCase):
             with self.subTest(number=number):
                 self.assertIn(verdict, ("confirmed", "misplaced"))
                 self.assertTrue(note)
+
+
+class ControversyTest(unittest.TestCase):
+    def load(self, claim):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "controversy.json"
+            path.write_text(json.dumps([{"id": "4", "title": "চতুর্থ সংশোধন", "claims": [claim]}]))
+            return analyze.load_controversy(path)
+
+    def test_claim_without_sources_fails(self):
+        with self.assertRaisesRegex(ValueError, "চতুর্থ সংশোধন.*no source"):
+            self.load({"label": "পাস", "text": "১৯৭৫ সালে পাস হয়"})
+
+    def test_claim_with_empty_source_list_fails(self):
+        with self.assertRaisesRegex(ValueError, "চতুর্থ সংশোধন.*no source"):
+            self.load({"label": "পাস", "text": "১৯৭৫ সালে পাস হয়", "sources": []})
+
+    def test_claim_with_non_http_source_fails(self):
+        with self.assertRaisesRegex(ValueError, "ftp://example.org/a"):
+            self.load({"label": "পাস", "text": "১৯৭৫ সালে পাস হয়", "sources": ["ftp://example.org/a"]})
+
+    def test_source_without_host_fails(self):
+        with self.assertRaisesRegex(ValueError, "not a web link"):
+            self.load({"label": "পাস", "text": "১৯৭৫ সালে পাস হয়", "sources": ["https://"]})
+
+    def test_source_with_user_but_no_host_fails(self):
+        with self.assertRaisesRegex(ValueError, "not a web link"):
+            self.load({"label": "পাস", "text": "১৯৭৫ সালে পাস হয়", "sources": ["https://user@"]})
+
+    def test_card_without_title_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "controversy.json"
+            path.write_text(json.dumps([{"id": "4", "claims": [{"label": "পাস", "text": "১৯৭৫",
+                                                                 "sources": ["https://bdlaws.minlaw.gov.bd/act-469.html"]}]}]))
+            with self.assertRaisesRegex(ValueError, "card 4.*title"):
+                analyze.load_controversy(path)
+
+    def test_card_without_claims_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "controversy.json"
+            path.write_text(json.dumps([{"id": "4", "title": "চতুর্থ সংশোধন", "claims": []}]))
+            with self.assertRaisesRegex(ValueError, "card 4.*claims"):
+                analyze.load_controversy(path)
+
+    def test_source_with_space_fails(self):
+        with self.assertRaisesRegex(ValueError, "not a web link"):
+            self.load({"label": "পাস", "text": "১৯৭৫ সালে পাস হয়", "sources": ["https:// www.thedailystar.net/x"]})
+
+    def test_repeated_source_in_one_claim_fails(self):
+        url = "https://www.thedailystar.net/a"
+        with self.assertRaisesRegex(ValueError, "repeated source"):
+            self.load({"label": "পাস", "text": "১৯৭৫ সালে পাস হয়", "sources": [url, url]})
+
+    def test_claim_without_label_fails(self):
+        with self.assertRaisesRegex(ValueError, "চতুর্থ সংশোধন.*label"):
+            self.load({"text": "১৯৭৫ সালে পাস হয়", "sources": ["https://bdlaws.minlaw.gov.bd/act-469.html"]})
+
+    def test_claim_without_text_fails(self):
+        with self.assertRaisesRegex(ValueError, "চতুর্থ সংশোধন.*text"):
+            self.load({"label": "পাস", "sources": ["https://bdlaws.minlaw.gov.bd/act-469.html"]})
+
+    def test_valid_file_loads(self):
+        claim = {"label": "পাস", "text": "১৯৭৫ সালে পাস হয়", "sources": ["https://bdlaws.minlaw.gov.bd/act-469.html"]}
+        self.assertEqual(self.load(claim), [{"id": "4", "title": "চতুর্থ সংশোধন", "claims": [claim]}])
 
 
 DATA = json.loads((Path(__file__).parent.parent / "docs/data.json").read_text())

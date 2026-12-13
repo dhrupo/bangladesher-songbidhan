@@ -199,6 +199,48 @@ test('English vs Bangla list shows only confirmed gaps, and a row opens its arti
   await expect(page.locator('#detail h3')).toContainText('অনুচ্ছেদ ৩:');
 });
 
+test('বিতর্ক part sits between present and future, with seven cards and a source link on every claim', async ({ page }) => {
+  const part = page.locator('section#controversy');
+  const order = await page.locator('section.part').evaluateAll(parts => parts.map(p => p.id));
+  expect(order).toEqual(['past', 'present', 'controversy', 'future', 'method']);
+  await expect(part.locator('.part-label')).toHaveText('পর্ব ৩');
+  await expect(page.locator('#future .part-label')).toHaveText('পর্ব ৪');
+  await expect(page.getByRole('navigation', { name: 'পর্ব', exact: true }).getByRole('link', { name: 'বিতর্ক', exact: true })).toHaveAttribute('href', '#controversy');
+
+  const cards = part.locator('article');
+  await expect(cards).toHaveCount(7);
+  await expect(cards.first().getByRole('heading')).toHaveText('চতুর্থ সংশোধন (১৯৭৫)');
+  await expect(cards.last().getByRole('heading')).toHaveText('সংস্কারের আলোচনা (২০২৪–২৬)');
+  const claims = part.locator('article dd');
+  await expect(claims).toHaveCount(38);
+  for (const claim of await claims.all()) {
+    const links = claim.getByRole('link');
+    expect(await links.count()).toBeGreaterThanOrEqual(1);
+    const names = await links.allTextContents();
+    expect(new Set(names).size).toBe(names.length);
+    for (const link of await links.all()) {
+      await expect(link).toHaveAttribute('href', /^https?:\/\//);
+      await expect(link).toHaveAttribute('target', '_blank');
+      await expect(link).toHaveAttribute('rel', /noopener/);
+    }
+  }
+  const fifteenth = cards.filter({ has: page.getByRole('heading', { name: 'পঞ্চদশ সংশোধন (২০১১)', exact: true }) });
+  await expect(fifteenth).toContainText('৯ জুলাই ২০২৬');
+});
+
+test('keyboard: Tab walks through every বিতর্ক source link in order', async ({ page }) => {
+  const links = page.locator('#controversy article a');
+  const hrefs = await links.evaluateAll(nodes => nodes.map(node => node.href));
+  expect(hrefs.length).toBeGreaterThan(38);
+  await links.first().focus();
+  const reached = [];
+  for (let i = 0; i < hrefs.length; i++) {
+    reached.push(await page.evaluate(() => document.activeElement.href));
+    await page.keyboard.press('Tab');
+  }
+  expect(reached).toEqual(hrefs);
+});
+
 test('severity filter narrows the findings table', async ({ page }) => {
   const rows = page.locator('#findings tr');
   await page.getByRole('button', { name: 'ত্রুটি (৪)', exact: true }).click();

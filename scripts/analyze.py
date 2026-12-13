@@ -8,6 +8,7 @@ import unicodedata
 from datetime import date
 from itertools import combinations
 from pathlib import Path
+from urllib.parse import urlparse
 
 CONSTITUTION_YEAR = 1972
 HORIZON_YEARS = 10
@@ -325,15 +326,42 @@ def build_bangla_text(sections):
                           "url": f"https://bdlaws.minlaw.gov.bd/act-957/section-{s['page']}.html"} for s in sections}
 
 
-def main(data_file, bangla_file, analysis_file, bangla_out, english_file):
+def is_web_link(url):
+    parts = urlparse(url)
+    return parts.scheme in ("https", "http") and bool(parts.hostname) and not any(c.isspace() for c in url)
+
+
+def load_controversy(path):
+    cards = json.loads(Path(path).read_text())
+    for card in cards:
+        title = card.get("title")
+        if not title or not card.get("claims"):
+            raise ValueError(f"card {card.get('id')} needs a title and claims")
+        for claim in card["claims"]:
+            for field in ("label", "text"):
+                if not claim.get(field):
+                    raise ValueError(f"{title}: claim has no {field}: {claim}")
+            sources = claim.get("sources") or []
+            if not sources:
+                raise ValueError(f"{title}: claim has no source: {claim['text']}")
+            if len(set(sources)) < len(sources):
+                raise ValueError(f"{title}: claim has a repeated source: {claim['text']}")
+            for url in sources:
+                if not is_web_link(url):
+                    raise ValueError(f"{title}: source is not a web link: {url}")
+    return cards
+
+
+def main(data_file, bangla_file, analysis_file, bangla_out, english_file, controversy_file):
     data = json.loads(Path(data_file).read_text())
     sections = json.loads(Path(bangla_file).read_text())
     analysis = {**build_analysis(data, date.today().year), "power_words": power_words(sections),
-                "en_bn_gaps": en_bn_gaps(data, json.loads(Path(english_file).read_text()), sections)}
+                "en_bn_gaps": en_bn_gaps(data, json.loads(Path(english_file).read_text()), sections),
+                "controversy": load_controversy(controversy_file)}
     Path(analysis_file).write_text(json.dumps(analysis, ensure_ascii=False, indent=1) + "\n")
     Path(bangla_out).write_text(json.dumps(build_bangla_text(sections), ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
-    main(*(sys.argv[1:6] or ["docs/data.json", "data/constitution-bn.json", "docs/analysis.json", "docs/bn.json",
-                          "data/constitution.json"]))
+    main(*(sys.argv[1:7] or ["docs/data.json", "data/constitution-bn.json", "docs/analysis.json", "docs/bn.json",
+                          "data/constitution.json", "data/controversy.json"]))
