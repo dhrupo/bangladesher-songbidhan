@@ -57,6 +57,8 @@ cases prove that the checks that find nothing today (`dead-reference`, `stale-te
 
 ## Website
 
+Live at <https://dhrupo.github.io/bangladesher-songbidhan/>.
+
 `docs/` is a GitHub Pages site, written in Bangla, in four parts: the amendment history, the published text and
 its findings, the contested amendments, and where the numbers point if the past rate holds. The charts are plain SVG
 (`docs/charts.js`), with no build step. The page reads three files:
