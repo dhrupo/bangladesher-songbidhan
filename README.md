@@ -57,19 +57,24 @@ cases prove that the checks that find nothing today (`dead-reference`, `stale-te
 
 ## Website
 
-`docs/` is a GitHub Pages site, written in Bangla, in three parts: the amendment history, the published text and
-its findings, and where the numbers point if the past rate holds. The charts are plain SVG (`docs/charts.js`), with
-no build step. The page reads three files:
+`docs/` is a GitHub Pages site, written in Bangla, in four parts: the amendment history, the published text and
+its findings, the contested amendments, and where the numbers point if the past rate holds. The charts are plain SVG
+(`docs/charts.js`), with no build step. The page reads three files:
 
 - `docs/data.json` comes from the checker itself.
 - `docs/bn.json` holds the official Bangla text of each article, from bdlaws act-957.
 - `docs/analysis.json` holds the analysis: decade counts, gaps, an exact Poisson projection, Gini/Lorenz
-  concentration, recurrence, co-change pairs and court-ruling delays.
+  concentration, recurrence, co-change pairs, court-ruling delays, power words, kinds of change, English vs
+  Bangla footnote gaps, and the controversy cards.
+
+The controversy cards live in `data/controversy.json`, edited by hand. Each claim needs a label, a text and at least
+one source link; `scripts/analyze.py` stops if one is missing.
 
 ```sh
 lake exe songbidhan export > docs/data.json
 scripts/fetch_bn.sh                  # writes data/constitution-bn.json from bdlaws act-957
-python3 scripts/analyze.py           # writes docs/analysis.json and docs/bn.json
+python3 scripts/analyze.py           # reads data/constitution.json and data/controversy.json too;
+                                     # writes docs/analysis.json and docs/bn.json
 python3 -m unittest discover -s scripts -p 'test_*.py'
 npm install && npx playwright test   # serves docs/ and checks the page
 ```

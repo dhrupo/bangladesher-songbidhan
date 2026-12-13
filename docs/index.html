@@ -151,6 +151,10 @@
   .card { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
   .card h4 { margin: 0 0 4px; font-size: 1.1rem; }
   .card > :last-child { margin-bottom: 0; }
+  .claims { margin: 8px 0 0; }
+  .claims dt { margin-top: 12px; font-size: .9rem; font-weight: 600; color: var(--ink-soft); }
+  .claims dd { margin: 2px 0 0; }
+  .sources { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 2px; font-size: .85rem; overflow-wrap: anywhere; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
   .chip { font: inherit; font-size: .88rem; padding: 4px 10px; min-height: 32px; border-radius: 999px; border: 1px solid var(--line);
     background: var(--page); color: var(--ink); cursor: pointer; }
@@ -251,7 +255,7 @@
 <div class="topbar"><div class="topbar-inner">
   <a class="brand" href="#top">বাংলাদেশের সংবিধান</a>
   <nav aria-label="পর্ব">
-    <a href="#past">অতীত</a><a href="#present">বর্তমান</a><a href="#future">ভবিষ্যৎ</a><a href="#method">পদ্ধতি</a>
+    <a href="#past">অতীত</a><a href="#present">বর্তমান</a><a href="#controversy">বিতর্ক</a><a href="#future">ভবিষ্যৎ</a><a href="#method">পদ্ধতি</a>
   </nav>
   <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="ডার্ক মোড" title="ডার্ক মোড">
     <svg data-icon="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -397,8 +401,16 @@
     </div>
   </section>
 
-  <section class="part" id="future" aria-labelledby="future-title">
+  <section class="part" id="controversy" aria-labelledby="controversy-title">
     <p class="part-label">পর্ব ৩</p>
+    <h2 id="controversy-title">বিতর্ক: যেসব সংশোধন নিয়ে প্রশ্ন উঠেছে</h2>
+    <p class="part-intro">প্রতিটি কার্ডে শুধু তথ্য: কবে পাস, কোন শাসনে, কী বদলাল, আদালত কী বলল, আজ কোথায় দাঁড়িয়ে।
+      প্রতিটি কথার পাশে তার সূত্র। কোনো মতামত নেই। দুই সূত্রে তারিখ আলাদা হলে দুটিই লেখা আছে।</p>
+    <div id="controversy-cards"></div>
+  </section>
+
+  <section class="part" id="future" aria-labelledby="future-title">
+    <p class="part-label">পর্ব ৪</p>
     <h2 id="future-title">ভবিষ্যৎ: এই ধারা চললে</h2>
     <p class="callout">এখানে কোনো মতামত বা রাজনৈতিক অনুমান নেই। প্রতিটি সংখ্যা অতীতের হার থেকে হিসাব করা, আর ধরে নেওয়া হয়েছে যে সেই হার বদলাবে না।
       হার বদলালে ফলও বদলাবে।</p>
@@ -773,6 +785,23 @@ document.getElementById('search').addEventListener('input', event => {
     cells.get(article.number).hidden = query !== '' && !matches;
   }
 });
+
+/* ---------- controversy ---------- */
+const siteOf = url => new URL(url).hostname.replace(/^www\./, '');
+function sourceLinks(urls) {
+  const sites = urls.map(siteOf);
+  return urls.map((url, i) => {
+    const repeats = sites.filter(site => site === sites[i]).length > 1;
+    const sameSiteBefore = sites.slice(0, i).filter(site => site === sites[i]).length;
+    return el('a', { href: url, target: '_blank', rel: 'noopener' },
+      el('span', { lang: 'en' }, sites[i]), repeats ? ` ${bnNumber(sameSiteBefore + 1)}` : null);
+  });
+}
+document.getElementById('controversy-cards').replaceChildren(...analysis.controversy.map(card =>
+  el('article', { className: 'block' }, el('h3', {}, card.title),
+    el('dl', { className: 'claims' }, ...card.claims.flatMap(claim => [
+      el('dt', {}, claim.label),
+      el('dd', {}, claim.text, el('span', { className: 'sources' }, 'সূত্র:', ...sourceLinks(claim.sources)))])))));
 
 /* ---------- future ---------- */
 const { all, recent } = analysis.projection;
