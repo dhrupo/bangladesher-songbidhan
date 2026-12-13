@@ -150,13 +150,14 @@ class GovernmentTest(unittest.TestCase):
 class PowerWordsTest(unittest.TestCase):
     def test_power_words_counts_inflected_and_compound_forms(self):
         sections = [{"text": "রাষ্ট্রপতির আদেশে রাষ্ট্রপতিকে জানানো হবে।"},
-                    {"text": "সংসদ-সদস্য সংসদে বলবেন; প্রধানমন্ত্রী শুনবেন।"}]
+                    {"text": "সংসদ-সদস্য সংসদে বলবেন; প্রধানমন্ত্রী শুনবেন।"},
+                    {"text": "সুপ্রীম কোর্টের রায় সুপ্রীমকোর্টসহ সব আদালত মানবে।"}]
         counts = {row["term"]: row["count"] for row in analyze.power_words(sections)}
-        self.assertEqual(counts, {"রাষ্ট্রপতি": 2, "প্রধানমন্ত্রী": 1, "সংসদ": 2, "সুপ্রীম কোর্ট": 0, "নাগরিক": 0})
+        self.assertEqual(counts, {"রাষ্ট্রপতি": 2, "প্রধানমন্ত্রী": 1, "সংসদ": 2, "সুপ্রীম কোর্ট": 2, "নাগরিক": 0})
 
     def test_power_words_on_real_text(self):
         counts = [row["count"] for row in analyze.power_words(BANGLA_SECTIONS)]
-        self.assertEqual(counts, [155, 27, 256, 34, 45])
+        self.assertEqual(counts, [155, 27, 256, 36, 45])
 
 
 class ChangeKindTest(unittest.TestCase):

@@ -204,7 +204,7 @@ def recurrence(articles):
 
 def power_words(sections):
     text = " ".join(normalize_bangla_text(section["text"]) for section in sections)
-    return [{"term": term, "count": text.count(term)} for term in POWER_TERMS]
+    return [{"term": term, "count": len(re.findall(term.replace(" ", r"\s?"), text))} for term in POWER_TERMS]
 
 
 def classify_footnote(text):

@@ -159,6 +159,7 @@ test('power words chart shows five terms with their counts, compound words inclu
   await expect(rows).toHaveCount(5);
   await expect(rows.filter({ hasText: 'রাষ্ট্রপতি' })).toContainText('১৫৫ বার');
   await expect(rows.filter({ hasText: 'প্রধানমন্ত্রী' })).toContainText('২৭ বার');
+  await expect(rows.filter({ hasText: 'সুপ্রীম কোর্ট' })).toContainText('৩৬ বার');
   await expect(figure.locator('h3')).toContainText('রাষ্ট্রপতি');
   await expect(figure.locator('.kind')).toHaveText('মাপা');
   await expect(figure.locator('figcaption')).toContainText('যুক্ত শব্দসহ');
