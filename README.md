@@ -79,6 +79,9 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 npm install && npx playwright test   # serves docs/ and checks the page
 ```
 
+`scripts/analyze.py` with no arguments uses the paths above. To change one, pass all six in this order: data.json,
+constitution-bn.json, analysis.json, bn.json, constitution.json, controversy.json.
+
 The forecast is a trend, not a prediction about politics: it assumes the past rate of amendment holds, and shows a
 95% range because 17 amendments is a small sample.
 
@@ -105,3 +108,6 @@ scripts/fetch.sh      # writes data/constitution.json and Songbidhan/Data.lean
   footnote, the history is silent.
 - Court rulings are entered by hand in `Songbidhan/Amendments.lean`. Only rulings with a clear final outcome are
   there. The Fifteenth Amendment's partly struck sections are not modelled clause by clause.
+- Pass dates, parliaments, parties, governments (eras) and the Bangla amendment names are entered by hand in
+  `scripts/analyze.py` (`PASSED_BY`, `ERAS`, `AMENDMENTS_BN`). Check a source before you change one; a unit test pins
+  the Thirteenth Amendment date (26 March 1996), which was once wrong.
