@@ -79,6 +79,11 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 npm install && npx playwright test   # serves docs/ and checks the page
 ```
 
+Run `scripts/analyze.py` from the repo root. With no arguments it uses its default paths. To change one, pass all
+six in this order:
+`docs/data.json` `data/constitution-bn.json` `docs/analysis.json` (output) `docs/bn.json` (output)
+`data/constitution.json` `data/controversy.json`.
+
 The forecast is a trend, not a prediction about politics: it assumes the past rate of amendment holds, and shows a
 95% range because 17 amendments is a small sample.
 
@@ -105,3 +110,12 @@ scripts/fetch.sh      # writes data/constitution.json and Songbidhan/Data.lean
   footnote, the history is silent.
 - Court rulings are entered by hand in `Songbidhan/Amendments.lean`. Only rulings with a clear final outcome are
   there. The Fifteenth Amendment's partly struck sections are not modelled clause by clause.
+- These tables in `scripts/analyze.py` are typed by hand. Check a source before you change one.
+  - `PASSED_BY`: pass dates, parliaments and parties. A unit test pins the Thirteenth Amendment date (26 March 1996).
+  - `ERAS`, `SWORN_IN`: governments and their dates.
+  - `GOVERNMENT_SOURCES`: the links behind the pass dates and governments.
+  - `AMENDMENTS_BN`: Bangla names and subjects.
+  - `COURT_NOTES_BN`, `SILENT_AMENDMENTS`: court notes and amendments that no footnote cites.
+  - `POWER_TERMS`: the power words counted on the page.
+  - `FINDINGS_BN`: Bangla text for each finding, keyed by the checker's exact English message. Reword a message in
+    Lean and you must update its key here; a unit test fails until you do.
