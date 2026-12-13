@@ -1029,6 +1029,96 @@
    "years_until_ruling": 2
   }
  ],
+ "change_kinds": [
+  {
+   "amendment": "First",
+   "substituted": 0,
+   "omitted": 0,
+   "inserted": 1,
+   "added": 1,
+   "other": 0
+  },
+  {
+   "amendment": "Second",
+   "substituted": 1,
+   "omitted": 1,
+   "inserted": 3,
+   "added": 1,
+   "other": 0
+  },
+  {
+   "amendment": "Third",
+   "substituted": 1,
+   "omitted": 0,
+   "inserted": 0,
+   "added": 0,
+   "other": 0
+  },
+  {
+   "amendment": "Fourth",
+   "substituted": 2,
+   "omitted": 5,
+   "inserted": 2,
+   "added": 0,
+   "other": 0
+  },
+  {
+   "amendment": "Eighth",
+   "substituted": 4,
+   "omitted": 0,
+   "inserted": 0,
+   "added": 0,
+   "other": 0
+  },
+  {
+   "amendment": "Ninth",
+   "substituted": 2,
+   "omitted": 0,
+   "inserted": 0,
+   "added": 0,
+   "other": 0
+  },
+  {
+   "amendment": "Twelfth",
+   "substituted": 13,
+   "omitted": 9,
+   "inserted": 2,
+   "added": 2,
+   "other": 0
+  },
+  {
+   "amendment": "Fourteenth",
+   "substituted": 2,
+   "omitted": 0,
+   "inserted": 1,
+   "added": 0,
+   "other": 0
+  },
+  {
+   "amendment": "Fifteenth",
+   "substituted": 55,
+   "omitted": 8,
+   "inserted": 11,
+   "added": 4,
+   "other": 0
+  },
+  {
+   "amendment": "Sixteenth",
+   "substituted": 1,
+   "omitted": 0,
+   "inserted": 0,
+   "added": 0,
+   "other": 0
+  },
+  {
+   "amendment": "Seventeenth",
+   "substituted": 1,
+   "omitted": 0,
+   "inserted": 0,
+   "added": 0,
+   "other": 0
+  }
+ ],
  "amendments_bn": {
   "1": {
    "word": "প্রথম",
@@ -1297,5 +1387,102 @@
   "https://en.wikipedia.org/wiki/List_of_prime_ministers_of_Bangladesh",
   "https://en.wikipedia.org/wiki/Ziaur_Rahman",
   "https://en.wikipedia.org/wiki/Hussain_Muhammad_Ershad"
- ]
+ ],
+ "power_words": [
+  {
+   "term": "রাষ্ট্রপতি",
+   "count": 155
+  },
+  {
+   "term": "প্রধানমন্ত্রী",
+   "count": 27
+  },
+  {
+   "term": "সংসদ",
+   "count": 256
+  },
+  {
+   "term": "সুপ্রীম কোর্ট",
+   "count": 36
+  },
+  {
+   "term": "নাগরিক",
+   "count": 45
+  }
+ ],
+ "en_bn_gaps": {
+  "confirmed": [
+   {
+    "number": "3",
+    "english_only": [
+     8
+    ],
+    "bangla_only": []
+   },
+   {
+    "number": "5",
+    "english_only": [
+     8
+    ],
+    "bangla_only": []
+   },
+   {
+    "number": "67",
+    "english_only": [
+     4
+    ],
+    "bangla_only": []
+   },
+   {
+    "number": "82",
+    "english_only": [],
+    "bangla_only": [
+     14
+    ]
+   },
+   {
+    "number": "88",
+    "english_only": [
+     15
+    ],
+    "bangla_only": []
+   },
+   {
+    "number": "98",
+    "english_only": [],
+    "bangla_only": [
+     4
+    ]
+   },
+   {
+    "number": "109",
+    "english_only": [],
+    "bangla_only": [
+     12
+    ]
+   },
+   {
+    "number": "129",
+    "english_only": [
+     15
+    ],
+    "bangla_only": []
+   },
+   {
+    "number": "139",
+    "english_only": [
+     15
+    ],
+    "bangla_only": []
+   },
+   {
+    "number": "152",
+    "english_only": [
+     9
+    ],
+    "bangla_only": []
+   }
+  ],
+  "misplaced": 15
+ }
 }

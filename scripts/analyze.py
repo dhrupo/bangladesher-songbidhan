@@ -1,4 +1,4 @@
-"""Write docs/analysis.json and docs/bn.json from docs/data.json and data/constitution-bn.json."""
+"""Write docs/analysis.json and docs/bn.json from docs/data.json, data/constitution-bn.json and data/constitution.json."""
 import json
 import math
 import re
@@ -32,6 +32,10 @@ AMENDMENTS_BN = {
     16: ("ষোড়শ", "সংসদ সুপ্রিম কোর্টের বিচারক অপসারণ করতে পারবে"),
     17: ("সপ্তদশ", "নারীদের সংরক্ষিত আসন আরও ২৫ বছর"),
 }
+
+POWER_TERMS = ["রাষ্ট্রপতি", "প্রধানমন্ত্রী", "সংসদ", "সুপ্রীম কোর্ট", "নাগরিক"]
+CHANGE_KINDS = ["substituted", "omitted", "inserted", "added", "other"]
+NO_SECTION = {"text": "", "footnotes": []}
 
 AWAMI_LEAGUE, BNP, JATIYA_PARTY = "আওয়ামী লীগ", "বিএনপি", "জাতীয় পার্টি"
 MARTIAL_LAW, CARETAKER, INTERIM = "সামরিক শাসন", "তত্ত্বাবধায়ক সরকার", "অন্তর্বর্তী সরকার"
@@ -198,6 +202,70 @@ def recurrence(articles):
             "changed": len(changed), "changed_again_share": len(again) / len(changed) if changed else 0.0}
 
 
+def power_words(sections):
+    text = " ".join(normalize_bangla_text(section["text"]) for section in sections)
+    return [{"term": term, "count": len(re.findall(re.escape(term).replace(r"\ ", r"\s?"), text))} for term in POWER_TERMS]
+
+
+def classify_footnote(text):
+    verb = re.search(r"\b(substituted|omitted|inserted|added)\b", text, re.IGNORECASE)
+    return verb.group(1).lower() if verb else "other"
+
+
+def change_kinds(articles, amendments):
+    counts = {}
+    for entry in articles:
+        for row in entry["history"]:
+            kinds = counts.setdefault(row["amendment"], dict.fromkeys(CHANGE_KINDS, 0))
+            kinds[classify_footnote(row["text"])] += 1
+    return [{"amendment": a["word"], **counts[a["word"]]} for a in amendments if a["word"] in counts]
+
+
+def bangla_cited_ordinals(section):
+    text = normalize_bangla_text(" ".join(note["text"] for note in section["footnotes"]))
+    return {ordinal for ordinal, (word, _) in AMENDMENTS_BN.items()
+            if f"({word} সংশোধন)" in text}
+
+
+def compare_cited_amendments(articles, bangla_sections, amendments):
+    ordinal_of = {a["word"]: a["ordinal"] for a in amendments}
+    bangla_by_number = {section["number"]: section for section in bangla_sections}
+    gaps = []
+    for entry in articles:
+        english = sorted(ordinal_of[word] for word in distinct_amendments(entry))
+        bangla = sorted(bangla_cited_ordinals(bangla_by_number.get(entry["number"], NO_SECTION)))
+        if english != bangla:
+            gaps.append({"number": entry["number"], "english": english, "bangla": bangla})
+    return gaps
+
+
+def marked_footnotes(section):
+    marks = set(re.findall(r"\[\^([^\]]+)\]", section["text"]))
+    return {**section, "footnotes": [note for note in section["footnotes"] if note["mark"] in marks]}
+
+
+def english_cited_ordinals(section, amendments):
+    text = " ".join(note["text"] for note in section["footnotes"])
+    return {a["ordinal"] for a in amendments if f"({a['word']} Amendment)" in text}
+
+
+def en_bn_gaps(data, english_sections, bangla_sections):
+    """A gap counts only when it survives with and without footnotes that no marker in the article text points to."""
+    english_by_number = {section["number"]: section for section in english_sections}
+    bangla_by_number = {section["number"]: section for section in bangla_sections}
+    gaps = compare_cited_amendments(data["articles"], bangla_sections, data["amendments"])
+    confirmed = []
+    for gap in gaps:
+        english_section = english_by_number.get(gap["number"], NO_SECTION)
+        english = english_cited_ordinals(marked_footnotes(english_section), data["amendments"])
+        bangla = bangla_cited_ordinals(marked_footnotes(bangla_by_number.get(gap["number"], NO_SECTION)))
+        english_only = sorted((set(gap["english"]) - set(gap["bangla"])) & (english - bangla))
+        bangla_only = sorted((set(gap["bangla"]) - set(gap["english"])) & (bangla - english))
+        if english_only or bangla_only:
+            confirmed.append({"number": gap["number"], "english_only": english_only, "bangla_only": bangla_only})
+    return {"confirmed": confirmed, "misplaced": len(gaps) - len(confirmed)}
+
+
 def cochange_edges(amendments):
     weights = {}
     for amendment in amendments:
@@ -237,6 +305,7 @@ def build_analysis(data, as_of):
         "recurrence": recurrence(articles),
         "cochange": [edge for edge in cochange_edges(amendments) if edge["weight"] >= 2],
         "court": court_rulings(amendments),
+        "change_kinds": change_kinds(articles, amendments),
         "amendments_bn": {o: {"word": w, "subject": s, "court_note": COURT_NOTES_BN.get(o), **PASSED_BY[o]}
                           for o, (w, s) in AMENDMENTS_BN.items()},
         "findings_bn": FINDINGS_BN,
@@ -256,12 +325,15 @@ def build_bangla_text(sections):
                           "url": f"https://bdlaws.minlaw.gov.bd/act-957/section-{s['page']}.html"} for s in sections}
 
 
-def main(data_file, bangla_file, analysis_file, bangla_out):
+def main(data_file, bangla_file, analysis_file, bangla_out, english_file):
     data = json.loads(Path(data_file).read_text())
-    Path(analysis_file).write_text(json.dumps(build_analysis(data, date.today().year), ensure_ascii=False, indent=1) + "\n")
     sections = json.loads(Path(bangla_file).read_text())
+    analysis = {**build_analysis(data, date.today().year), "power_words": power_words(sections),
+                "en_bn_gaps": en_bn_gaps(data, json.loads(Path(english_file).read_text()), sections)}
+    Path(analysis_file).write_text(json.dumps(analysis, ensure_ascii=False, indent=1) + "\n")
     Path(bangla_out).write_text(json.dumps(build_bangla_text(sections), ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
-    main(*(sys.argv[1:5] or ["docs/data.json", "data/constitution-bn.json", "docs/analysis.json", "docs/bn.json"]))
+    main(*(sys.argv[1:6] or ["docs/data.json", "data/constitution-bn.json", "docs/analysis.json", "docs/bn.json",
+                          "data/constitution.json"]))
