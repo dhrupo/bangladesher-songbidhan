@@ -137,6 +137,9 @@ class GovernmentTest(unittest.TestCase):
         self.assertEqual(era_on("1979-04-06")["name"], "সামরিক শাসন")
         self.assertEqual(era_on("1986-11-10")["name"], "সামরিক শাসন")
 
+    def test_thirteenth_amendment_passed_on_26_march_1996(self):
+        self.assertEqual(analyze.PASSED_BY[13]["passed"], "1996-03-26")
+
     def test_2024_interim_era_records_its_swearing_in_date(self):
         interim = next(era for era in analyze.ERAS if era["start"] == "2024-08-05")
         self.assertEqual(interim["sworn_in"], "2024-08-08")

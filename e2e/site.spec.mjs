@@ -95,6 +95,12 @@ test('an amendment names its parliament, party and the parts it changed', async 
   await expect(fifthRow).toContainText('সামরিক শাসন');
 });
 
+test('the thirteenth amendment row shows it passed on 26 March 1996', async ({ page }) => {
+  const thirteenthRow = page.locator('figure[data-chart="timeline"] tbody tr').nth(12);
+  await expect(thirteenthRow).toContainText('ত্রয়োদশ সংশোধন');
+  await expect(thirteenthRow).toContainText('২৬ মার্চ ১৯৯৬');
+});
+
 test('clicking the eleventh amendment opens the eleventh, though the twelfth passed the same day', async ({ page }) => {
   await page.locator('#chart-timeline').scrollIntoViewIfNeeded();
   const dot = await page.locator('#chart-timeline [data-amendment="11"] .dot').boundingBox();
